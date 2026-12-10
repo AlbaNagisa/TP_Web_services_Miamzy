@@ -1,4 +1,4 @@
-# Journal de décisions — Groupe : ..............
+# Journal de décisions — Groupe : gambergerie (Envel RIGHINI, Dario BEISSMANN, Alban GIRARDI)
 
 Langage et framework choisis : JavaScript (Node.js 22) avec Express 5
 Base de données choisie : SQLite (module `node:sqlite` intégré à Node)

@@ -1,4 +1,4 @@
-# Journal de prompts — Groupe : ..............
+# Journal de prompts — Groupe : gambergerie (Envel RIGHINI, Dario BEISSMANN, Alban GIRARDI)
 
 IA utilisée : Claude (Claude Code).
 

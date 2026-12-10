@@ -1,4 +1,4 @@
-# Études de cas — Groupe : ..............
+# Études de cas — Groupe : gambergerie (Envel RIGHINI, Dario BEISSMANN, Alban GIRARDI)
 
 ## Cas 1
 
