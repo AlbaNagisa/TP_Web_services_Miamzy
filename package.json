@@ -1,0 +1,19 @@
+{
+  "name": "miamzy-api",
+  "version": "1.2.0",
+  "private": true,
+  "description": "API de livraison de repas Miamzy (TP Web services, bloc 1)",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "seed": "node --disable-warning=ExperimentalWarning src/seed.js",
+    "test": "node --disable-warning=ExperimentalWarning --test",
+    "burst": "node scripts/burst.js",
+    "courier-burst": "node scripts/courierBurst.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

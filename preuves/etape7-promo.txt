@@ -1,0 +1,28 @@
+ÉTAPE 7 — La même commande, sans puis avec code promo
+
+$ curl -i -X POST http://localhost:3077/v1/restaurants/1/orders -H Content-Type: application/json -d {"user_id":7,"items":[{"menu_item_id":1,"quantity":2}]}
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Location: /v1/orders/5005
+Content-Type: application/json; charset=utf-8
+Content-Length: 252
+ETag: W/"fc-pa0GET/Fo6A5vhGxc7M4D19uToA"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":5005,"restaurant_id":1,"user_id":7,"status":"pending","total_cents":1380,"discount_cents":0,"promo_code":null,"created_at":"2026-11-20T14:11:38.514Z","items":[{"menu_item_id":1,"name":"Menu classique Burger","unit_price_cents":690,"quantity":2}]}
+
+$ curl -i -X POST http://localhost:3077/v1/restaurants/1/orders -H Content-Type: application/json -d {"user_id":7,"items":[{"menu_item_id":1,"quantity":2}],"promo_code":"BIENVENUE10"}
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Location: /v1/orders/5006
+Content-Type: application/json; charset=utf-8
+Content-Length: 263
+ETag: W/"107-QoisDr6ShBarZ8hDQ8CThkcVXIY"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":5006,"restaurant_id":1,"user_id":7,"status":"pending","total_cents":1242,"discount_cents":138,"promo_code":"BIENVENUE10","created_at":"2026-11-20T14:11:38.521Z","items":[{"menu_item_id":1,"name":"Menu classique Burger","unit_price_cents":690,"quantity":2}]}
+

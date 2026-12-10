@@ -1,0 +1,38 @@
+ÉTAPE 2 — Trois erreurs différentes, la même forme
+
+$ curl -i http://localhost:3077/v1/orders/999999
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/problem+json; charset=utf-8
+Content-Length: 124
+ETag: W/"7c-ex7mhF++W3VarU7JgDFWu/qPQuo"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"type":"about:blank","title":"Commande introuvable","status":404,"detail":"Aucune commande ne porte l'identifiant 999999."}
+
+$ curl -i -X POST http://localhost:3077/v1/restaurants/1/orders -H Content-Type: application/json -d {"user_id":7,"items":[]}
+HTTP/1.1 422 Unprocessable Entity
+X-Powered-By: Express
+Content-Type: application/problem+json; charset=utf-8
+Content-Length: 162
+ETag: W/"a2-y6YGcbj2cSr6MuypbeVQhtJf5lI"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"type":"about:blank","title":"Panier vide","status":422,"detail":"Ajoutez au moins un article dans items, par exemple { \"menu_item_id\": 1, \"quantity\": 1 }."}
+
+$ curl -i -X POST http://localhost:3077/v1/restaurants/1/orders -H Content-Type: application/json -d {"user_id":7,"items":[
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/problem+json; charset=utf-8
+Content-Length: 178
+ETag: W/"b2-R9Rxx3I8NQPjhrNUk8FRDUwx0GE"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"type":"about:blank","title":"JSON illisible","status":400,"detail":"Le corps de la requête n'est pas du JSON valide. Vérifiez les guillemets, les virgules et les accolades."}
+

@@ -1,0 +1,313 @@
+openapi: 3.1.0
+info:
+  title: API Miamzy
+  version: 1.2.0
+  description: |
+    API de livraison de repas Miamzy.
+
+    Conventions valables pour toutes les routes :
+    - Les prix sont des entiers, en centimes d'euro (2490 = 24,90 €).
+    - Les dates sont des textes au format ISO 8601, en UTC (2026-11-20T12:30:00.000Z).
+    - Les erreurs ont toutes la même forme (Problem Details, RFC 9457).
+    - Chaque client est limité à 100 requêtes par minute. Au-delà : 429 et en-tête Retry-After.
+      Le client est identifié par l'en-tête X-Api-Key, ou à défaut par son adresse IP.
+    - Les positions sont en degrés décimaux (latitude de -90 à 90, longitude de -180 à 180).
+
+    Historique :
+    - 1.0.0 : les 5 routes.
+    - 1.1.0 : codes promo. Ajout du champ facultatif promo_code à la création d'une commande,
+      ajout des champs discount_cents et promo_code dans les réponses. Aucun champ renommé ni supprimé.
+    - 1.2.0 : position des livreurs. Ajout de la route PUT /v1/couriers/{courierId}/position. Rien d'autre ne change.
+servers:
+  - url: http://localhost:3000
+paths:
+  /v1/orders:
+    get:
+      summary: Lister les commandes
+      parameters:
+        - name: limit
+          in: query
+          description: Nombre de commandes par page. 20 par défaut. Plafonné à 100, même si on demande plus.
+          schema: { type: integer, minimum: 1, default: 20 }
+        - name: cursor
+          in: query
+          description: Valeur de next_cursor reçue dans la page précédente.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Une page de commandes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /v1/orders/{orderId}:
+    get:
+      summary: Consulter une commande
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: La commande et ses articles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /v1/restaurants/{restaurantId}/orders:
+    post:
+      summary: Créer une commande dans un restaurant
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewOrder" }
+            example:
+              user_id: 7
+              items:
+                - { menu_item_id: 1, quantity: 2 }
+              promo_code: BIENVENUE10
+      responses:
+        "201":
+          description: Commande créée
+          headers:
+            Location:
+              description: URL de la commande créée
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400":
+          description: JSON illisible ou identifiant invalide
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Restaurant introuvable
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: Panier vide, article inconnu, quantité invalide, utilisateur ou code promo inconnu
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /v1/orders/{orderId}/payments:
+    post:
+      summary: Payer une commande
+      description: |
+        Le montant payé est le total de la commande.
+        Renvoyer la même requête avec la même clé ne débite qu'une fois et renvoie la même réponse.
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Clé unique générée par le client (UUID), une par intention de paiement. Conservée 24 h.
+          schema: { type: string, minLength: 8, maxLength: 100 }
+      responses:
+        "201":
+          description: Paiement créé, ou réponse rejouée pour une clé déjà vue
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "400":
+          description: En-tête Idempotency-Key absent ou invalide
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Commande introuvable
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: Commande déjà payée (avec une autre clé)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: Clé déjà utilisée pour une autre commande
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /v1/users/{userId}:
+    get:
+      summary: Consulter le profil d'un utilisateur
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Le profil public
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /v1/couriers/{courierId}/position:
+    put:
+      summary: Enregistrer la position actuelle d'un livreur
+      description: |
+        Remplace la dernière position connue du livreur. Le téléphone l'appelle toutes les 5 secondes.
+        Limite propre à cette route : 10 envois par 10 secondes et par livreur. Au-delà : 429 et Retry-After.
+        Renvoyer la même position ne crée rien de plus : il n'y a qu'une position par livreur.
+      parameters:
+        - name: courierId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewPosition" }
+            example: { latitude: 45.764, longitude: 4.8357 }
+      responses:
+        "200":
+          description: Position enregistrée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CourierPosition" }
+        "400":
+          description: JSON illisible ou identifiant invalide
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Livreur introuvable
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: Latitude ou longitude absente ou hors limites
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+components:
+  parameters:
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  responses:
+    Problem:
+      description: Erreur
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TooManyRequests:
+      description: Limite de requêtes dépassée
+      headers:
+        Retry-After:
+          description: Nombre de secondes à attendre avant de réessayer
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail]
+      properties:
+        type: { type: string, example: "about:blank" }
+        title: { type: string, example: Commande introuvable }
+        status: { type: integer, example: 404 }
+        detail: { type: string, example: Aucune commande ne porte l'identifiant 999999. }
+    OrderSummary:
+      type: object
+      required: [id, restaurant_id, user_id, status, total_cents, discount_cents, promo_code, created_at]
+      properties:
+        id: { type: integer, example: 12 }
+        restaurant_id: { type: integer, example: 3 }
+        user_id: { type: integer, example: 7 }
+        status: { type: string, enum: [pending, paid, delivered] }
+        total_cents: { type: integer, description: Prix à payer, remise déduite, en centimes d'euro, example: 2241 }
+        discount_cents: { type: integer, description: Remise appliquée, en centimes d'euro. 0 sans code promo., example: 249 }
+        promo_code: { type: [string, "null"], example: BIENVENUE10 }
+        created_at: { type: string, format: date-time, example: "2026-11-20T12:30:00.000Z" }
+    Order:
+      allOf:
+        - $ref: "#/components/schemas/OrderSummary"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                required: [menu_item_id, name, unit_price_cents, quantity]
+                properties:
+                  menu_item_id: { type: integer, example: 1 }
+                  name: { type: string, example: Burger maison }
+                  unit_price_cents: { type: integer, example: 1245 }
+                  quantity: { type: integer, example: 2 }
+    OrderPage:
+      type: object
+      required: [data, limit, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/OrderSummary" }
+        limit: { type: integer, description: Taille de page réellement appliquée, example: 20 }
+        next_cursor: { type: [string, "null"], description: À renvoyer dans cursor pour la page suivante. null sur la dernière page. }
+    NewOrder:
+      type: object
+      required: [user_id, items]
+      properties:
+        user_id: { type: integer, minimum: 1 }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [menu_item_id, quantity]
+            properties:
+              menu_item_id: { type: integer, minimum: 1 }
+              quantity: { type: integer, minimum: 1, maximum: 50 }
+        promo_code: { type: string, description: Facultatif. Ajouté en 1.1.0. }
+    Payment:
+      type: object
+      required: [id, order_id, amount_cents, status, created_at]
+      properties:
+        id: { type: integer, example: 4801 }
+        order_id: { type: integer, example: 4990 }
+        amount_cents: { type: integer, example: 2241 }
+        status: { type: string, enum: [succeeded] }
+        created_at: { type: string, format: date-time }
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, first_name]
+      properties:
+        id: { type: integer, example: 7 }
+        first_name: { type: string, example: Lina }
+    NewPosition:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90, description: Degrés décimaux, example: 45.764 }
+        longitude: { type: number, minimum: -180, maximum: 180, description: Degrés décimaux, example: 4.8357 }
+    CourierPosition:
+      type: object
+      additionalProperties: false
+      required: [courier_id, latitude, longitude, recorded_at]
+      properties:
+        courier_id: { type: integer, example: 3 }
+        latitude: { type: number, example: 45.764 }
+        longitude: { type: number, example: 4.8357 }
+        recorded_at: { type: string, format: date-time, description: Heure de réception par le serveur, example: "2026-12-10T08:33:03.293Z" }

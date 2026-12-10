@@ -1,0 +1,46 @@
+ÉTAPE 9 — Le téléphone du livreur (scripts/courierBurst.js)
+
+Un envoi normal :
+
+$ curl -i -X PUT http://localhost:3077/v1/couriers/3/position -H Content-Type: application/json -d {"latitude":45.764,"longitude":4.8357}
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 94
+ETag: W/"5e-YqpDvQ3s6aSi4WT52giGnvFA4JI"
+Date: Thu, 10 Dec 2026 08:33:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"courier_id":3,"latitude":45.764,"longitude":4.8357,"recorded_at":"2026-12-10T08:33:03.293Z"}
+
+Un livreur qui s'emballe (50 positions d'un coup), pendant qu'un autre continue :
+
+Le livreur 1 envoie 50 positions en 28 ms
+  200 : 10
+  429 : 40
+  Retry-After du dernier refus : 10 secondes
+Le livreur 2, avant la rafale : 200 en 35.6 ms
+Le livreur 2, pendant la rafale : 200 en 2.3 ms
+
+$ curl -i -X PUT http://localhost:3077/v1/couriers/1/position -H Content-Type: application/json -d {"latitude":45.9,"longitude":4.85}
+HTTP/1.1 429 Too Many Requests
+X-Powered-By: Express
+Retry-After: 10
+Content-Type: application/problem+json; charset=utf-8
+Content-Length: 152
+ETag: W/"98-+GUjKR4mHHawOPDVBYd0ldBKWcY"
+Date: Thu, 10 Dec 2026 08:33:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"type":"about:blank","title":"Trop de requêtes","status":429,"detail":"Limite de 10 requêtes par 10 secondes atteinte. Réessayez dans 10 secondes."}
+
+Ce que la base a gardé (une ligne par livreur, la dernière position acceptée) :
+
+sqlite> SELECT courier_id, latitude, longitude, recorded_at FROM courier_positions ORDER BY courier_id;
+courier_id  latitude  longitude        recorded_at
+----------  --------  ---------  ------------------------
+         1     45.01       4.85  2026-12-10T08:33:03.385Z
+         2      45.6       4.85  2026-12-10T08:33:03.391Z
+         3    45.764     4.8357  2026-12-10T08:33:03.293Z

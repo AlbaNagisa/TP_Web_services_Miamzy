@@ -1,0 +1,18 @@
+ÉTAPE 3 — Une liste qui ne déborde jamais
+
+$ curl http://localhost:3077/v1/orders
+éléments reçus : 20 | limit appliquée : 20 | next_cursor : 20
+
+$ curl http://localhost:3077/v1/orders?cursor=20
+éléments reçus : 20 | limit appliquée : 20 | next_cursor : 40
+
+$ curl http://localhost:3077/v1/orders?limit=100000
+éléments reçus : 100 | limit appliquée : 100 | next_cursor : 100
+
+Requête envoyée à la base pour la page par défaut :
+SELECT id, user_id, restaurant_id, status, total_cents, discount_cents, promo_code, created_at FROM orders WHERE id > 0 ORDER BY id LIMIT 21
+
+sqlite> EXPLAIN QUERY PLAN SELECT id, user_id, restaurant_id, status, total_cents, discount_cents, promo_code, created_at FROM orders WHERE id > 0 ORDER BY id LIMIT 21;
+QUERY PLAN
+`--SEARCH orders USING INTEGER PRIMARY KEY (rowid>?)
+

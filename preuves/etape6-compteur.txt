@@ -1,0 +1,21 @@
+ÉTAPE 6 — Un compteur à l'entrée (boucle de 200 requêtes, scripts/burst.js)
+
+200 requêtes envoyées par "client-emballe"
+  200 : 100
+  429 : 100
+  Retry-After du dernier refus : 60 secondes
+Pendant ce temps, "client-calme" reçoit : 200
+
+$ curl -i http://localhost:3077/v1/orders/1 -H X-Api-Key: client-emballe
+HTTP/1.1 429 Too Many Requests
+X-Powered-By: Express
+Retry-After: 60
+Content-Type: application/problem+json; charset=utf-8
+Content-Length: 153
+ETag: W/"99-NGUsEuhlXEArc70+DrKHVyXeq8E"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"type":"about:blank","title":"Trop de requêtes","status":429,"detail":"Limite de 100 requêtes par 60 secondes atteinte. Réessayez dans 60 secondes."}
+

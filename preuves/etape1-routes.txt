@@ -1,0 +1,68 @@
+ÉTAPE 1 — Les cinq routes
+
+sqlite> SELECT (SELECT COUNT(*) FROM restaurants) AS restaurants, (SELECT COUNT(*) FROM orders) AS commandes, (SELECT COUNT(*) FROM users) AS utilisateurs;
+restaurants  commandes  utilisateurs
+-----------  ---------  ------------
+         20       5000           200
+
+$ curl -i http://localhost:3077/v1/orders?limit=2
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 355
+ETag: W/"163-QJdo/zJpdUYp/UNvA40TeWI02og"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"data":[{"id":1,"restaurant_id":13,"user_id":35,"status":"delivered","total_cents":5040,"discount_cents":0,"promo_code":null,"created_at":"2026-01-01T12:30:00.000Z"},{"id":2,"restaurant_id":11,"user_id":174,"status":"delivered","total_cents":1780,"discount_cents":0,"promo_code":null,"created_at":"2026-01-01T14:00:00.000Z"}],"limit":2,"next_cursor":"2"}
+
+$ curl -i http://localhost:3077/v1/orders/12
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 422
+ETag: W/"1a6-6yz94JLP82KJgMJ7zsNWP4uGQKk"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":12,"restaurant_id":14,"user_id":189,"status":"delivered","total_cents":6840,"discount_cents":0,"promo_code":null,"created_at":"2026-01-02T05:00:00.000Z","items":[{"menu_item_id":66,"name":"Menu classique Tacos","unit_price_cents":790,"quantity":1},{"menu_item_id":67,"name":"Menu maxi Tacos","unit_price_cents":1090,"quantity":3},{"menu_item_id":68,"name":"Formule midi Tacos","unit_price_cents":1390,"quantity":2}]}
+
+$ curl -i -X POST http://localhost:3077/v1/restaurants/1/orders -H Content-Type: application/json -d {"user_id":7,"items":[{"menu_item_id":1,"quantity":2},{"menu_item_id":3,"quantity":1}]}
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Location: /v1/orders/5001
+Content-Type: application/json; charset=utf-8
+Content-Length: 337
+ETag: W/"151-/fs47AHYb5ohlkT4mQbpMNzv1gs"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":5001,"restaurant_id":1,"user_id":7,"status":"pending","total_cents":2670,"discount_cents":0,"promo_code":null,"created_at":"2026-11-20T14:11:38.296Z","items":[{"menu_item_id":1,"name":"Menu classique Burger","unit_price_cents":690,"quantity":2},{"menu_item_id":3,"name":"Formule midi Burger","unit_price_cents":1290,"quantity":1}]}
+
+$ curl -i -X POST http://localhost:3077/v1/orders/5002/payments -H Idempotency-Key: preuve-etape1-35627
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 108
+ETag: W/"6c-AasNf908ctmsVhZE1RBmVfZe2Tw"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":4801,"order_id":5002,"amount_cents":1380,"status":"succeeded","created_at":"2026-11-20T14:11:38.325Z"}
+
+$ curl -i http://localhost:3077/v1/users/7
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 28
+ETag: W/"1c-bDZwOlNDFuD7JGMPGP5myW9r9zg"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":7,"first_name":"Hugo"}
+

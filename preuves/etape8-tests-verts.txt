@@ -1,0 +1,20 @@
+
+> miamzy-api@1.2.0 test
+> node --disable-warning=ExperimentalWarning --test --test-reporter=spec
+
+✔ le même paiement envoyé 3 fois avec la même clé ne débite qu'une fois (22.981375ms)
+✔ une clé différente crée un nouveau paiement, un paiement sans clé est refusé (8.593917ms)
+✔ la liste des commandes est paginée et plafonnée (2.548625ms)
+✔ le profil et la commande ne laissent sortir aucune donnée sensible (2.290333ms)
+✔ toutes les erreurs ont la même forme et le bon code (2.088208ms)
+✔ créer une commande renvoie 201, et le code promo réduit le prix sans rien changer sans code (1.666291ms)
+✔ un client qui dépasse la limite reçoit 429 sans bloquer les autres (5.851584ms)
+✔ un livreur qui envoie 50 positions d'un coup reçoit 429 sans ralentir les autres (23.068917ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 148.04425

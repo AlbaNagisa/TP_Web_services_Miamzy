@@ -1,0 +1,37 @@
+ÉTAPE 5 — Un profil sans fuite
+
+Ce que la base contient pour l'utilisateur 7 :
+
+sqlite> SELECT id, first_name, last_name, email, phone, substr(password_hash, 1, 24) || '...' AS password_hash FROM users WHERE id = 7;
+id  first_name  last_name        email            phone              password_hash
+--  ----------  ---------  -----------------  --------------  ---------------------------
+ 7  Hugo        Fournier   user7@miamzy.test  06 10 00 00 07  scrypt$salt-7$95518b91c3...
+
+Ce que l'API renvoie :
+
+$ curl -i http://localhost:3077/v1/users/7
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 28
+ETag: W/"1c-bDZwOlNDFuD7JGMPGP5myW9r9zg"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":7,"first_name":"Hugo"}
+
+Ce que renvoie la commande 12 (aucun utilisateur complet, seulement user_id) :
+
+$ curl -i http://localhost:3077/v1/orders/12
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 422
+ETag: W/"1a6-6yz94JLP82KJgMJ7zsNWP4uGQKk"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":12,"restaurant_id":14,"user_id":189,"status":"delivered","total_cents":6840,"discount_cents":0,"promo_code":null,"created_at":"2026-01-02T05:00:00.000Z","items":[{"menu_item_id":66,"name":"Menu classique Tacos","unit_price_cents":790,"quantity":1},{"menu_item_id":67,"name":"Menu maxi Tacos","unit_price_cents":1090,"quantity":3},{"menu_item_id":68,"name":"Formule midi Tacos","unit_price_cents":1390,"quantity":2}]}
+

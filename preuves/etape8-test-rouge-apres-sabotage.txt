@@ -1,0 +1,41 @@
+Sabotage volontaire : dans src/app.js, parsePageSize renvoie "requested" au lieu de "Math.min(requested, MAX_PAGE_SIZE)" (le plafond de la liste est retiré).
+
+
+> miamzy-api@1.1.0 test
+> node --disable-warning=ExperimentalWarning --test --test-reporter=spec
+
+✔ le même paiement envoyé 3 fois avec la même clé ne débite qu'une fois (19.929625ms)
+✔ une clé différente crée un nouveau paiement, un paiement sans clé est refusé (7.541083ms)
+✖ la liste des commandes est paginée et plafonnée (2.644166ms)
+✔ le profil et la commande ne laissent sortir aucune donnée sensible (1.311959ms)
+✔ toutes les erreurs ont la même forme et le bon code (1.996625ms)
+✔ créer une commande renvoie 201, et le code promo réduit le prix sans rien changer sans code (1.704375ms)
+✔ un client qui dépasse la limite reçoit 429 sans bloquer les autres (5.883916ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111.207542
+
+✖ failing tests:
+
+test at test/api.test.js:86:1
+✖ la liste des commandes est paginée et plafonnée (2.644166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  303 !== 100
+  
+      at TestContext.<anonymous> (/Users/alban/Library/Application Support/Claude/scratch-workspaces/29115071-614f-4d9c-9fa2-b858a139758d/953d7f95-21ad-4da9-ac8b-cc3da7f112b1/scratch-2026-11-20-144e1e/test/api.test.js:95:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 303,
+    expected: 100,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

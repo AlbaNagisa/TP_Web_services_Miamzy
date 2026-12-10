@@ -1,0 +1,82 @@
+ÉTAPE 4 — Un paiement qu'on peut rejouer
+
+Le même paiement, envoyé 3 fois avec la même clé (commande 5003) :
+
+$ curl -i -X POST http://localhost:3077/v1/orders/5003/payments -H Idempotency-Key: preuve-meme-cle-35627
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 108
+ETag: W/"6c-cFn/Rl+VWo0hYkYZbrsp/gsBhoo"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":4802,"order_id":5003,"amount_cents":1380,"status":"succeeded","created_at":"2026-11-20T14:11:38.463Z"}
+
+$ curl -i -X POST http://localhost:3077/v1/orders/5003/payments -H Idempotency-Key: preuve-meme-cle-35627
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 108
+ETag: W/"6c-cFn/Rl+VWo0hYkYZbrsp/gsBhoo"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":4802,"order_id":5003,"amount_cents":1380,"status":"succeeded","created_at":"2026-11-20T14:11:38.463Z"}
+
+$ curl -i -X POST http://localhost:3077/v1/orders/5003/payments -H Idempotency-Key: preuve-meme-cle-35627
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 108
+ETag: W/"6c-cFn/Rl+VWo0hYkYZbrsp/gsBhoo"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":4802,"order_id":5003,"amount_cents":1380,"status":"succeeded","created_at":"2026-11-20T14:11:38.463Z"}
+
+Une clé différente (commande 5004) :
+
+$ curl -i -X POST http://localhost:3077/v1/orders/5004/payments -H Idempotency-Key: preuve-autre-cle-35627
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 108
+ETag: W/"6c-S3j8/6ZFKfebXBISnBHyx86MfxQ"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":4803,"order_id":5004,"amount_cents":1380,"status":"succeeded","created_at":"2026-11-20T14:11:38.481Z"}
+
+Sans clé :
+
+$ curl -i -X POST http://localhost:3077/v1/orders/5004/payments
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/problem+json; charset=utf-8
+Content-Length: 221
+ETag: W/"dd-8HcqNwgDnhD1CscNdGWLJyLsSzU"
+Date: Fri, 20 Nov 2026 14:11:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"type":"about:blank","title":"Clé d'idempotence manquante","status":400,"detail":"Ajoutez l'en-tête Idempotency-Key : un UUID généré une fois par intention de paiement, et renvoyé tel quel à chaque nouvel essai."}
+
+Contenu de la table des paiements pour ces deux commandes :
+
+sqlite> SELECT id, order_id, amount_cents, status, created_at FROM payments WHERE order_id IN (5003, 5004);
+ id   order_id  amount_cents   status           created_at
+----  --------  ------------  ---------  ------------------------
+4802      5003          1380  succeeded  2026-11-20T14:11:38.463Z
+4803      5004          1380  succeeded  2026-11-20T14:11:38.481Z
+
+sqlite> SELECT key, order_id, response_status FROM idempotency_keys WHERE order_id IN (5003, 5004);
+         key            order_id  response_status
+----------------------  --------  ---------------
+preuve-meme-cle-35627       5003              201
+preuve-autre-cle-35627      5004              201
+
